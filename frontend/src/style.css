@@ -105,6 +105,11 @@ button.secondary {
   color: var(--accent);
 }
 
+button.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
 button.small {
   padding: 0.25rem 0.6rem;
   font-size: 0.85rem;

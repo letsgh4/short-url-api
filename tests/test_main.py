@@ -88,3 +88,54 @@ def test_duration_is_logged_for_unhandled_error(client, monkeypatch, caplog):
     with caplog.at_level(logging.INFO, logger="uvicorn.error"), pytest.raises(RuntimeError):
         client.post("/links", json={"url": "https://example.com"})
     assert any("route=/links status=500" in m for m in caplog.messages)
+
+
+def test_delete_link(client):
+    code = client.post("/links", json={"url": "https://example.com/1"}).json()["code"]
+    other = client.post("/links", json={"url": "https://example.com/2"}).json()["code"]
+
+    r = client.delete(f"/links/{code}")
+    assert r.status_code == 204
+    assert r.content == b""
+
+    assert client.get(f"/r/{code}", follow_redirects=False).status_code == 404
+    assert client.get(f"/links/{code}/stats").status_code == 404
+    assert client.get(f"/links/{other}/stats").status_code == 200
+    assert client.delete(f"/links/{code}").status_code == 404
+
+
+def test_delete_existing_link_returns_204_with_empty_body(client):
+    code = client.post("/links", json={"url": "https://example.com/usun"}).json()["code"]
+
+    r = client.delete(f"/links/{code}")
+
+    assert r.status_code == 204
+    assert r.content == b""
+    assert "content-length" not in r.headers or r.headers["content-length"] == "0"
+
+
+def test_redirect_after_delete_returns_404(client):
+    code = client.post("/links", json={"url": "https://example.com/po-usunieciu"}).json()["code"]
+    assert client.delete(f"/links/{code}").status_code == 204
+
+    r = client.get(f"/r/{code}", follow_redirects=False)
+
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Nie ma takiego kodu"}
+    assert "location" not in r.headers
+
+
+def test_stats_after_delete_returns_404(client):
+    code = client.post("/links", json={"url": "https://example.com/statystyki"}).json()["code"]
+    assert client.delete(f"/links/{code}").status_code == 204
+
+    r = client.get(f"/links/{code}/stats")
+
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Nie ma takiego kodu"}
+
+
+def test_delete_unknown_code_returns_404(client):
+    r = client.delete("/links/nope")
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Nie ma takiego kodu"}

@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, absoluteShortUrl, createLink, getStats } from "./api";
-import { MAX_ITEMS, type StoredLink, addToHistory, loadHistory, saveHistory } from "./storage";
+import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats } from "./api";
+import {
+  MAX_ITEMS,
+  type StoredLink,
+  addToHistory,
+  loadHistory,
+  removeFromHistory,
+  saveHistory,
+} from "./storage";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -100,6 +107,27 @@ describe("api", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/links/a%2Fb/stats");
   });
 
+  it("deleteLink wysyła DELETE i przyjmuje 204 bez treści", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteLink("a/b")).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledWith("/links/a%2Fb", { method: "DELETE" });
+  });
+
+  it("deleteLink zgłasza 404 z detail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ detail: "Nie ma takiego kodu" }, 404)),
+    );
+
+    await expect(deleteLink("zzzz")).rejects.toMatchObject({
+      status: 404,
+      message: "Nie ma takiego kodu",
+    });
+  });
+
   it("absoluteShortUrl dokleja origin", () => {
     expect(absoluteShortUrl("/r/ab12", "http://localhost:5173")).toBe("http://localhost:5173/r/ab12");
   });
@@ -124,6 +152,12 @@ describe("storage", () => {
     const items = addToHistory([link("aaaa"), link("bbbb")], link("bbbb"));
 
     expect(items.map((i) => i.code)).toEqual(["bbbb", "aaaa"]);
+  });
+
+  it("removeFromHistory usuwa tylko wskazany kod", () => {
+    const items = removeFromHistory([link("aaaa"), link("bbbb")], "aaaa");
+
+    expect(items.map((i) => i.code)).toEqual(["bbbb"]);
   });
 
   it("addToHistory ogranicza długość historii", () => {
