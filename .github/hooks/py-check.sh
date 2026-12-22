@@ -5,6 +5,9 @@
 # Reaguje tylko na narzędzia edycji (nazwa zawiera edit/create/write/replace/insert/patch)
 # i tylko na pliki .py z argumentów wywołania (nie z wyniku narzędzia).
 
+# uv instaluje się domyślnie w ~/.local/bin, którego może nie być w PATH procesu.
+PATH="$PATH:$HOME/.local/bin"
+
 command -v jq >/dev/null 2>&1 || exit 0
 command -v uv >/dev/null 2>&1 || exit 0
 
