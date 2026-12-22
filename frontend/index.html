@@ -12,6 +12,25 @@
         <p class="muted">Wklej adres, a dostaniesz krótki link.</p>
       </header>
 
+      <form id="auth-form" class="card" novalidate>
+        <label for="username-input">Konto</label>
+        <div class="row">
+          <input id="username-input" name="username" type="text" placeholder="login"
+            autocomplete="username" spellcheck="false" required />
+          <input id="password-input" name="password" type="password" placeholder="hasło"
+            autocomplete="current-password" required />
+          <button type="submit" id="login-button">Zaloguj</button>
+          <button type="button" id="register-button" class="secondary">Załóż konto</button>
+        </div>
+        <p class="muted">Zmieniać i usuwać możesz tylko linki utworzone po zalogowaniu.</p>
+        <p id="auth-error" class="error" role="alert" hidden></p>
+      </form>
+
+      <div id="user-bar" class="card section-head" hidden>
+        <span id="user-name"></span>
+        <button type="button" id="logout-button" class="secondary">Wyloguj</button>
+      </div>
+
       <form id="create-form" class="card" novalidate>
         <label for="url-input">Adres do skrócenia</label>
         <div class="row">
@@ -56,7 +75,7 @@
         <p id="stats-result" class="result" hidden></p>
       </form>
 
-      <form id="update-form" class="card" novalidate>
+      <form id="update-form" class="card" novalidate hidden>
         <label for="update-code-input">Zmień adres dla kodu</label>
         <div class="row">
           <input
@@ -82,7 +101,7 @@
         <p id="update-result" class="result" role="status" hidden></p>
       </form>
 
-      <form id="delete-form" class="card" novalidate>
+      <form id="delete-form" class="card" novalidate hidden>
         <label for="delete-input">Usuń link</label>
         <div class="row">
           <input

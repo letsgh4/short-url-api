@@ -13,7 +13,7 @@ FROM python:3.13-slim
 RUN useradd --system --uid 10001 app && install -d -o app -g app /data
 WORKDIR /app
 COPY --from=build /app/.venv .venv
-COPY main.py config.py db.py ./
+COPY main.py auth.py config.py db.py ./
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     SHORT_URL_DB_PATH=/data/links.db

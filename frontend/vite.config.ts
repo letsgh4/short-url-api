@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     // Proxy zamiast CORS: przeglądarka widzi jeden origin, a API nie wymaga zmian.
     proxy: {
+      "/auth": target,
       "/links": target,
       "/r": target,
     },
