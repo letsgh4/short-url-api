@@ -34,7 +34,7 @@ async function errorMessage(res: Response): Promise<string> {
   return `Błąd serwera (HTTP ${res.status})`;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(path, init);
@@ -42,6 +42,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, "Nie można połączyć się z API. Czy serwer działa?");
   }
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await send(path, init);
   return (await res.json()) as T;
 }
 
@@ -55,6 +60,11 @@ export function createLink(url: string): Promise<LinkOut> {
 
 export function getStats(code: string): Promise<LinkStats> {
   return request<LinkStats>(`/links/${encodeURIComponent(code)}/stats`);
+}
+
+// 204 nie ma treści, więc nie parsujemy JSON-a.
+export async function deleteLink(code: string): Promise<void> {
+  await send(`/links/${encodeURIComponent(code)}`, { method: "DELETE" });
 }
 
 // API zwraca ścieżkę względną (/r/{code}), a użytkownik chce skopiować pełny adres.

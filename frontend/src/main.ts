@@ -1,6 +1,12 @@
 import "./style.css";
-import { ApiError, absoluteShortUrl, createLink, getStats } from "./api";
-import { type StoredLink, addToHistory, loadHistory, saveHistory } from "./storage";
+import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats } from "./api";
+import {
+  type StoredLink,
+  addToHistory,
+  loadHistory,
+  removeFromHistory,
+  saveHistory,
+} from "./storage";
 
 function $<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -20,6 +26,11 @@ const statsForm = $<HTMLFormElement>("stats-form");
 const codeInput = $<HTMLInputElement>("code-input");
 const statsError = $("stats-error");
 const statsResult = $("stats-result");
+const deleteForm = $<HTMLFormElement>("delete-form");
+const deleteInput = $<HTMLInputElement>("delete-input");
+const deleteButton = $<HTMLButtonElement>("delete-button");
+const deleteError = $("delete-error");
+const deleteResult = $("delete-result");
 
 let history = loadHistory();
 
@@ -162,6 +173,37 @@ statsForm.addEventListener("submit", async (event) => {
     statsResult.hidden = false;
   } catch (err) {
     showError(statsError, messageOf(err));
+  }
+});
+
+deleteForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clear(deleteError);
+  clear(deleteResult);
+
+  const code = deleteInput.value.trim().toLowerCase();
+  if (!code) {
+    showError(deleteError, "Wpisz kod linku.");
+    return;
+  }
+  // usunięcia nie da się cofnąć
+  if (!window.confirm(`Usunąć link o kodzie „${code}”?`)) return;
+
+  deleteButton.disabled = true;
+  try {
+    await deleteLink(code);
+    history = removeFromHistory(history, code);
+    persist();
+    clear(createResult);
+    clear(statsResult);
+
+    deleteResult.textContent = `Usunięto link ${code}.`;
+    deleteResult.hidden = false;
+    deleteInput.value = "";
+  } catch (err) {
+    showError(deleteError, messageOf(err));
+  } finally {
+    deleteButton.disabled = false;
   }
 });
 

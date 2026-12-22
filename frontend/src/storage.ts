@@ -43,3 +43,7 @@ export function saveHistory(items: StoredLink[], storage: Storage = localStorage
 export function addToHistory(items: StoredLink[], item: StoredLink): StoredLink[] {
   return [item, ...items.filter((i) => i.code !== item.code)].slice(0, MAX_ITEMS);
 }
+
+export function removeFromHistory(items: StoredLink[], code: string): StoredLink[] {
+  return items.filter((i) => i.code !== code);
+}
