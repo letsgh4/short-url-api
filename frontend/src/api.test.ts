@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats } from "./api";
+import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats, updateLink } from "./api";
 import {
   MAX_ITEMS,
   type StoredLink,
@@ -7,6 +7,7 @@ import {
   loadHistory,
   removeFromHistory,
   saveHistory,
+  updateUrlInHistory,
 } from "./storage";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -128,6 +129,35 @@ describe("api", () => {
     });
   });
 
+  it("updateLink wysyła PUT i zwraca odpowiedź", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ code: "ab12", short_url: "/r/ab12", url: "https://example.com/nowy" }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const out = await updateLink("ab12", "https://example.com/nowy");
+
+    expect(out.url).toBe("https://example.com/nowy");
+    const [path, init] = fetchMock.mock.calls[0];
+    expect(path).toBe("/links/ab12");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body)).toEqual({ url: "https://example.com/nowy" });
+  });
+
+  it("updateLink zgłasza 404 z detail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ detail: "Nie ma takiego kodu" }, 404)),
+    );
+
+    await expect(updateLink("zzzz", "https://example.com")).rejects.toMatchObject({
+      status: 404,
+      message: "Nie ma takiego kodu",
+    });
+  });
+
   it("absoluteShortUrl dokleja origin", () => {
     expect(absoluteShortUrl("/r/ab12", "http://localhost:5173")).toBe("http://localhost:5173/r/ab12");
   });
@@ -158,6 +188,19 @@ describe("storage", () => {
     const items = removeFromHistory([link("aaaa"), link("bbbb")], "aaaa");
 
     expect(items.map((i) => i.code)).toEqual(["bbbb"]);
+  });
+
+  it("updateUrlInHistory podmienia url tylko wskazanego kodu", () => {
+    const items = updateUrlInHistory(
+      [link("aaaa"), link("bbbb")],
+      "aaaa",
+      "https://example.com/nowy",
+    );
+
+    expect(items).toEqual([
+      { ...link("aaaa"), url: "https://example.com/nowy" },
+      link("bbbb"),
+    ]);
   });
 
   it("addToHistory ogranicza długość historii", () => {

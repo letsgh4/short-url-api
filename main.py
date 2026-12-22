@@ -119,6 +119,22 @@ def stats(code: str, db: sqlite3.Connection = Depends(get_db)) -> LinkStats:
     return LinkStats(**dict(row))
 
 
+@app.put("/links/{code}", response_model=LinkOut)
+def update_link(
+    code: str,
+    payload: LinkIn,
+    db: sqlite3.Connection = Depends(get_db),
+) -> LinkOut:
+    url = str(payload.url)
+    row = db.execute(
+        "UPDATE links SET url = ? WHERE code = ? RETURNING url", (url, code)
+    ).fetchone()
+    db.commit()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Nie ma takiego kodu")
+    return LinkOut(code=code, short_url=f"/r/{code}", url=row["url"])
+
+
 @app.delete("/links/{code}", status_code=204)
 def delete_link(code: str, db: sqlite3.Connection = Depends(get_db)) -> None:
     deleted = db.execute("DELETE FROM links WHERE code = ?", (code,)).rowcount

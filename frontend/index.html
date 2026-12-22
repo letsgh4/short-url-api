@@ -56,6 +56,32 @@
         <p id="stats-result" class="result" hidden></p>
       </form>
 
+      <form id="update-form" class="card" novalidate>
+        <label for="update-code-input">Zmień adres dla kodu</label>
+        <div class="row">
+          <input
+            id="update-code-input"
+            name="code"
+            type="text"
+            placeholder="kod, np. a1b2"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <input
+            id="update-url-input"
+            name="url"
+            type="url"
+            placeholder="https://example.com/nowy/adres"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" id="update-button">Zmień</button>
+        </div>
+        <p id="update-error" class="error" role="alert" hidden></p>
+        <p id="update-result" class="result" role="status" hidden></p>
+      </form>
+
       <form id="delete-form" class="card" novalidate>
         <label for="delete-input">Usuń link</label>
         <div class="row">
