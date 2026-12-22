@@ -90,6 +90,7 @@ def test_duration_is_logged_for_unhandled_error(client, monkeypatch, caplog):
     assert any("route=/links status=500" in m for m in caplog.messages)
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_delete_link(client):
     code = client.post("/links", json={"url": "https://example.com/1"}).json()["code"]
     other = client.post("/links", json={"url": "https://example.com/2"}).json()["code"]
@@ -104,6 +105,7 @@ def test_delete_link(client):
     assert client.delete(f"/links/{code}").status_code == 404
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_delete_existing_link_returns_204_with_empty_body(client):
     code = client.post("/links", json={"url": "https://example.com/usun"}).json()["code"]
 
@@ -114,6 +116,7 @@ def test_delete_existing_link_returns_204_with_empty_body(client):
     assert "content-length" not in r.headers or r.headers["content-length"] == "0"
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_redirect_after_delete_returns_404(client):
     code = client.post("/links", json={"url": "https://example.com/po-usunieciu"}).json()["code"]
     assert client.delete(f"/links/{code}").status_code == 204
@@ -125,6 +128,7 @@ def test_redirect_after_delete_returns_404(client):
     assert "location" not in r.headers
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_stats_after_delete_returns_404(client):
     code = client.post("/links", json={"url": "https://example.com/statystyki"}).json()["code"]
     assert client.delete(f"/links/{code}").status_code == 204
@@ -135,12 +139,14 @@ def test_stats_after_delete_returns_404(client):
     assert r.json() == {"detail": "Nie ma takiego kodu"}
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_delete_unknown_code_returns_404(client):
     r = client.delete("/links/nope")
     assert r.status_code == 404
     assert r.json() == {"detail": "Nie ma takiego kodu"}
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_update_link_changes_url(client):
     code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
 
@@ -150,6 +156,7 @@ def test_update_link_changes_url(client):
     assert r.json() == {"code": code, "short_url": f"/r/{code}", "url": "https://example.com/nowy"}
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_update_persists_in_sqlite_without_resetting_clicks(client, db_path):
     code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
     client.get(f"/r/{code}", follow_redirects=False)
@@ -162,22 +169,26 @@ def test_update_persists_in_sqlite_without_resetting_clicks(client, db_path):
     assert row == ("https://example.com/nowy", 2)
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_update_unknown_code_returns_404(client):
     r = client.put("/links/nope", json={"url": "https://example.com"})
     assert r.status_code == 404
     assert r.json() == {"detail": "Nie ma takiego kodu"}
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_update_invalid_url_returns_422(client):
     code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
     assert client.put(f"/links/{code}", json={"url": "to nie jest url"}).status_code == 422
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_update_missing_url_returns_422(client):
     code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
     assert client.put(f"/links/{code}", json={}).status_code == 422
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_update_ignores_extra_fields(client, db_path):
     code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
     client.get(f"/r/{code}", follow_redirects=False)
@@ -189,6 +200,7 @@ def test_update_ignores_extra_fields(client, db_path):
     assert row == (1,)
 
 
+@pytest.mark.usefixtures("logged_in")
 def test_redirect_uses_updated_url(client):
     code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
     client.put(f"/links/{code}", json={"url": "https://example.com/nowy"})

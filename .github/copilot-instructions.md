@@ -41,10 +41,12 @@ cd frontend && npm test                          # testy frontendu (Vitest); `np
 - Płaski układ, bez pakietu (`package = false`, `pythonpath = ["."]`): `main.py` (aplikacja i endpointy),
   `config.py` (`Settings`, `get_settings`), `db.py` (`connect`, `init_db`, zależność `get_db`, `SCHEMA`), `check.py` (kontrole jakości).
 - Endpointy: `POST /links` (201, zwraca `code` i `short_url` = `/r/{code}`), `GET /r/{code}` (przekierowanie, licznik),
-  `GET /links/{code}/stats`, `DELETE /links/{code}` (204, nieznany kod to 404),
+  `GET /links/{code}/stats`, `PUT /links/{code}` i `DELETE /links/{code}` (wymagają sesji: 401 bez niej, 403 dla cudzego linku,
+  404 dla nieznanego kodu), `/auth/register|login|logout|me` (`auth.py`: hasła `scrypt`, sesja w ciasteczku `HttpOnly`),
   `GET /ready` (readiness probe: 200 albo 503, gdy baza nie działa).
   Middleware `log_duration` loguje czas każdego żądania (poza `/ready`); z `duration_ms=` korzysta dashboard Grafany.
-- Tabela `links(code PK, url, clicks, created_at)` powstaje w `lifespan` przez `init_db`. Brak migracji. Zmiana schematu
+- Tabele `links(code PK, url, clicks, created_at, owner_id)`, `users` i `sessions` powstają w `lifespan` przez `init_db`.
+  Jedyna migracja to dodanie `owner_id` do starej bazy (linki bez właściciela nie da się zmienić ani usunąć). Zmiana schematu
   wymaga świadomej decyzji, bo `CREATE TABLE IF NOT EXISTS` nie zmieni istniejącej bazy.
 - Testy w `tests/`: `conftest.py` (fixtures `db_path` i `client` na tymczasowej bazie), `test_main.py`, `test_config.py`.
   `TestClient` musi działać w `with`, bo wtedy startuje `lifespan` i powstaje tabela.

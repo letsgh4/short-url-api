@@ -1,5 +1,17 @@
 import "./style.css";
-import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats, updateLink } from "./api";
+import {
+  ApiError,
+  type User,
+  absoluteShortUrl,
+  createLink,
+  deleteLink,
+  getMe,
+  getStats,
+  login,
+  logout,
+  register,
+  updateLink,
+} from "./api";
 import {
   type StoredLink,
   addToHistory,
@@ -38,6 +50,16 @@ const deleteInput = $<HTMLInputElement>("delete-input");
 const deleteButton = $<HTMLButtonElement>("delete-button");
 const deleteError = $("delete-error");
 const deleteResult = $("delete-result");
+
+const authForm = $<HTMLFormElement>("auth-form");
+const usernameInput = $<HTMLInputElement>("username-input");
+const passwordInput = $<HTMLInputElement>("password-input");
+const loginButton = $<HTMLButtonElement>("login-button");
+const registerButton = $<HTMLButtonElement>("register-button");
+const authError = $("auth-error");
+const userBar = $("user-bar");
+const userName = $("user-name");
+const logoutButton = $<HTMLButtonElement>("logout-button");
 
 let history = loadHistory();
 
@@ -119,6 +141,62 @@ function persist(): void {
   saveHistory(history);
   renderHistory();
 }
+
+function showUser(user: User | null): void {
+  authForm.hidden = user !== null;
+  userBar.hidden = user === null;
+  updateForm.hidden = user === null;
+  deleteForm.hidden = user === null;
+  userName.textContent = user ? `Zalogowano jako ${user.username}` : "";
+}
+
+// Sesja mogła wygasnąć: wracamy do formularza logowania z komunikatem.
+function handleExpired(err: unknown): boolean {
+  if (!(err instanceof ApiError) || err.status !== 401) return false;
+  showUser(null);
+  showError(authError, "Sesja wygasła. Zaloguj się ponownie.");
+  return true;
+}
+
+async function authenticate(action: typeof login): Promise<void> {
+  clear(authError);
+  const username = usernameInput.value.trim().toLowerCase();
+  const password = passwordInput.value;
+  if (!username || !password) {
+    showError(authError, "Wpisz login i hasło.");
+    return;
+  }
+
+  loginButton.disabled = registerButton.disabled = true;
+  try {
+    showUser(await action(username, password));
+    passwordInput.value = "";
+  } catch (err) {
+    showError(authError, messageOf(err));
+  } finally {
+    loginButton.disabled = registerButton.disabled = false;
+  }
+}
+
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void authenticate(login);
+});
+
+registerButton.addEventListener("click", () => {
+  void authenticate(register);
+});
+
+logoutButton.addEventListener("click", async () => {
+  clear(authError);
+  try {
+    await logout();
+    showUser(null);
+  } catch (err) {
+    showError(authError, messageOf(err));
+    authForm.hidden = false;
+  }
+});
 
 createForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -206,7 +284,7 @@ updateForm.addEventListener("submit", async (event) => {
     updateResult.hidden = false;
     updateUrlInput.value = "";
   } catch (err) {
-    showError(updateError, messageOf(err));
+    if (!handleExpired(err)) showError(updateError, messageOf(err));
   } finally {
     updateButton.disabled = false;
   }
@@ -237,10 +315,13 @@ deleteForm.addEventListener("submit", async (event) => {
     deleteResult.hidden = false;
     deleteInput.value = "";
   } catch (err) {
-    showError(deleteError, messageOf(err));
+    if (!handleExpired(err)) showError(deleteError, messageOf(err));
   } finally {
     deleteButton.disabled = false;
   }
 });
 
 renderHistory();
+getMe()
+  .then(showUser)
+  .catch((err: unknown) => showError(authError, messageOf(err)));

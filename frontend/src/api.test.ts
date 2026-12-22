@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats, updateLink } from "./api";
+import {
+  ApiError,
+  absoluteShortUrl,
+  createLink,
+  deleteLink,
+  getMe,
+  getStats,
+  login,
+  logout,
+  register,
+  updateLink,
+} from "./api";
 import {
   MAX_ITEMS,
   type StoredLink,
@@ -160,6 +171,52 @@ describe("api", () => {
 
   it("absoluteShortUrl dokleja origin", () => {
     expect(absoluteShortUrl("/r/ab12", "http://localhost:5173")).toBe("http://localhost:5173/r/ab12");
+  });
+});
+
+describe("auth", () => {
+  const user = { id: 1, username: "ala" };
+
+  it.each([
+    ["/auth/login", login],
+    ["/auth/register", register],
+  ])("wysyła dane logowania na %s", async (path, action) => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(user));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(action("ala", "tajne-haslo")).resolves.toEqual(user);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(path);
+    expect(JSON.parse(init.body)).toEqual({ username: "ala", password: "tajne-haslo" });
+  });
+
+  it("422 przy logowaniu opisuje wymagania, a nie adres URL", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: [] }, 422)));
+
+    await expect(register("a", "b")).rejects.toThrow("co najmniej 8 znaków");
+  });
+
+  it("logout wysyła POST", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await logout();
+
+    expect(fetchMock).toHaveBeenCalledWith("/auth/logout", { method: "POST" });
+  });
+
+  it("getMe zwraca null dla 401, a inne błędy zgłasza", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ detail: "Zaloguj się" }, 401))
+        .mockResolvedValueOnce(jsonResponse({}, 500)),
+    );
+
+    await expect(getMe()).resolves.toBeNull();
+    await expect(getMe()).rejects.toMatchObject({ status: 500 });
   });
 });
 

@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     db_path: Path = Path("links.db")
     code_length: int = Field(default=4, ge=3, le=32)
     redirect_status: int = Field(default=307, ge=300, le=399)
+    session_ttl_seconds: int = Field(default=86400, ge=60)
+    cookie_secure: bool = False  # włącz, gdy API stoi za HTTPS
 
 
 @lru_cache

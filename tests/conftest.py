@@ -18,3 +18,9 @@ def db_path(tmp_path, monkeypatch):
 def client(db_path):
     with TestClient(app) as c:  # with => uruchamia lifespan (tworzy tabelę)
         yield c
+
+
+@pytest.fixture
+def logged_in(client):
+    r = client.post("/auth/register", json={"username": "ala", "password": "tajne-haslo"})
+    assert r.status_code == 201

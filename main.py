@@ -9,6 +9,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, HttpUrl
 
+from auth import UserOut, optional_user, require_user
+from auth import router as auth_router
 from config import Settings, get_settings
 from db import get_db, init_db
 
@@ -26,6 +28,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Skracacz linków", lifespan=lifespan)
+app.include_router(auth_router)
 
 
 @app.middleware("http")
@@ -83,12 +86,17 @@ def create_link(
     payload: LinkIn,
     db: sqlite3.Connection = Depends(get_db),
     settings: Settings = Depends(get_settings),
+    user: UserOut | None = Depends(optional_user),
 ) -> LinkOut:
+    owner_id = None if user is None else user.id
     url = str(payload.url)
     for _ in range(MAX_CODE_ATTEMPTS):
         code = generate_code(settings.code_length)
         try:
-            db.execute("INSERT INTO links (code, url) VALUES (?, ?)", (code, url))
+            db.execute(
+                "INSERT INTO links (code, url, owner_id) VALUES (?, ?, ?)",
+                (code, url, owner_id),
+            )
             db.commit()
         except sqlite3.IntegrityError:  # kolizja kodu - losujemy ponownie
             continue
@@ -119,25 +127,40 @@ def stats(code: str, db: sqlite3.Connection = Depends(get_db)) -> LinkStats:
     return LinkStats(**dict(row))
 
 
+def reject_change(db: sqlite3.Connection, code: str) -> HTTPException:
+    """Powód, dla którego zmiana nie trafiła w żaden wiersz."""
+    if db.execute("SELECT 1 FROM links WHERE code = ?", (code,)).fetchone() is None:
+        return HTTPException(status_code=404, detail="Nie ma takiego kodu")
+    return HTTPException(status_code=403, detail="To nie jest Twój link")
+
+
 @app.put("/links/{code}", response_model=LinkOut)
 def update_link(
     code: str,
     payload: LinkIn,
     db: sqlite3.Connection = Depends(get_db),
+    user: UserOut = Depends(require_user),
 ) -> LinkOut:
     url = str(payload.url)
     row = db.execute(
-        "UPDATE links SET url = ? WHERE code = ? RETURNING url", (url, code)
+        "UPDATE links SET url = ? WHERE code = ? AND owner_id = ? RETURNING url",
+        (url, code, user.id),
     ).fetchone()
     db.commit()
     if row is None:
-        raise HTTPException(status_code=404, detail="Nie ma takiego kodu")
+        raise reject_change(db, code)
     return LinkOut(code=code, short_url=f"/r/{code}", url=row["url"])
 
 
 @app.delete("/links/{code}", status_code=204)
-def delete_link(code: str, db: sqlite3.Connection = Depends(get_db)) -> None:
-    deleted = db.execute("DELETE FROM links WHERE code = ?", (code,)).rowcount
+def delete_link(
+    code: str,
+    db: sqlite3.Connection = Depends(get_db),
+    user: UserOut = Depends(require_user),
+) -> None:
+    deleted = db.execute(
+        "DELETE FROM links WHERE code = ? AND owner_id = ?", (code, user.id)
+    ).rowcount
     db.commit()
     if deleted == 0:
-        raise HTTPException(status_code=404, detail="Nie ma takiego kodu")
+        raise reject_change(db, code)
