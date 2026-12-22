@@ -7,6 +7,12 @@
         "bash": "bash .github/hooks/guard-api.sh",
         "cwd": ".",
         "timeoutSec": 10
+      },
+      {
+        "type": "command",
+        "bash": "bash .github/hooks/guard-git.sh",
+        "cwd": ".",
+        "timeoutSec": 10
       }
     ],
     "postToolUse": [
@@ -15,6 +21,12 @@
         "bash": "bash .github/hooks/py-check.sh",
         "cwd": ".",
         "timeoutSec": 60
+      },
+      {
+        "type": "command",
+        "bash": "bash .github/hooks/test-check.sh",
+        "cwd": ".",
+        "timeoutSec": 120
       }
     ]
   }

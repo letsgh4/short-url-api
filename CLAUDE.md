@@ -64,12 +64,15 @@ cd frontend && npm test                          # testy frontendu (Vitest); `np
 
 - `settings.json`: allowlista komend `uv sync`, `uv run pytest|ruff|python check.py`. `uv add/remove/lock` i `uvicorn` wymagają zgody (`ask`).
   Zablokowane są `pip install`, `uv pip` i odczyt `.env`.
-- Hooki: `guard-api.sh` (PreToolUse) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez powłokę. Dopasowuje tekst
-  całego polecenia, więc daje fałszywe alarmy, gdy takie słowa są w treści heredoca. `py-check.sh` (PostToolUse) robi
-  `ruff format` + `ruff check` po edycji `.py` (wymaga `jq` i `uv`).
+- Hooki: `guard-api.sh` (PreToolUse) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez powłokę. `guard-git.sh` (PreToolUse)
+  blokuje wymuszony `git push` (dozwolony `--force-with-lease`). Oba dopasowują tekst całego polecenia, więc dają fałszywe
+  alarmy, gdy takie słowa są w treści heredoca. `py-check.sh` (PostToolUse) robi `ruff format` + `ruff check` po edycji `.py`
+  (wymaga `jq` i `uv`, szuka `uv` też w `~/.local/bin`). `test-check.sh` (PostToolUse) po edycji pliku w `tests/` od razu
+  uruchamia dla niego `pytest --no-cov`.
 - Agenci (tylko odczyt): `api-reviewer` ocenia wyłącznie backend (konwencje API, używany przez `/api-review`); `reviewer`
   ocenia cały diff, backend i frontend razem; `analyst` planuje implementację przed zmianą kodu (pliki do zmiany, podejście,
   przypadki brzegowe, wymagane testy).
+- Agent `docker-docs` (tylko odczyt repo) odpowiada na pytania o Dockera wyłącznie z `docs.docker.com`, przeglądanego przez Playwright MCP, i podaje źródła.
 - `/api-review` uruchamia `check.py`, bierze `git diff` i przekazuje oba subagentowi `api-reviewer`.
 - CI: `.github/workflows/ci.yaml` uruchamia `check.py` przy PR-ach i pushach do `main`.
 - Wersja dla Copilota jest w `.github/` (instrukcje, hooki, agent, skill). Przy zmianie zasad aktualizuj ją razem z tym plikiem

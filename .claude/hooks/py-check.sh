@@ -4,6 +4,9 @@
 # (W PostToolUse exit 2 nie jest honorowany, więc wynik idzie przez stdout.)
 # Wymaga jq i uv; bez nich hook po prostu nic nie robi.
 
+# uv instaluje się domyślnie w ~/.local/bin, którego może nie być w PATH procesu.
+PATH="$PATH:$HOME/.local/bin"
+
 command -v jq >/dev/null 2>&1 || exit 0
 command -v uv >/dev/null 2>&1 || exit 0
 

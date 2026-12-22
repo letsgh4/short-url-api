@@ -57,9 +57,11 @@ cd frontend && npm test                          # testy frontendu (Vitest); `np
 ## Automatyzacja w `.github/`
 
 - `instructions/python.instructions.md`: zasady kodu, ładowane automatycznie dla `*.py` (`applyTo`).
-- `hooks/api.json`: dwa hooki. `guard-api.sh` (`preToolUse`) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez powłokę.
-  `py-check.sh` (`postToolUse`) robi `ruff format` + `ruff check` po edycji `.py` (wymaga `jq` i `uv`).
-  Guard dopasowuje tekst całego wywołania, więc może dać fałszywy alarm, gdy takie słowa są w treści heredoca.
+- `hooks/api.json`: cztery hooki. `guard-api.sh` (`preToolUse`) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez
+  powłokę. `guard-git.sh` (`preToolUse`) blokuje wymuszony `git push` (dozwolony `--force-with-lease`). Oba dopasowują
+  tekst całego wywołania, więc mogą dać fałszywy alarm, gdy takie słowa są w treści heredoca. `py-check.sh`
+  (`postToolUse`) robi `ruff format` + `ruff check` po edycji `.py` (wymaga `jq` i `uv`, szuka `uv` też w `~/.local/bin`).
+  `test-check.sh` (`postToolUse`) po edycji pliku w `tests/` od razu uruchamia dla niego `pytest --no-cov`.
 - Agenci (tylko odczyt): `api-reviewer` (`agents/api-reviewer.agent.md`) ocenia wyłącznie backend, używany przez
   `/api-review`. `reviewer` (`agents/reviewer.agent.md`) ocenia cały diff, backend i frontend razem. `analyst`
   (`agents/analyst.agent.md`) planuje implementację przed zmianą kodu.
