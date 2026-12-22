@@ -68,6 +68,7 @@ cd frontend && npm test                          # testy frontendu (Vitest); `np
   całego polecenia, więc daje fałszywe alarmy, gdy takie słowa są w treści heredoca. `py-check.sh` (PostToolUse) robi
   `ruff format` + `ruff check` po edycji `.py` (wymaga `jq` i `uv`).
 - `/api-review` uruchamia `check.py`, bierze `git diff` i przekazuje oba subagentowi `api-reviewer` (tylko odczyt).
+- Agent `docker-docs` (tylko odczyt repo) odpowiada na pytania o Dockera wyłącznie z `docs.docker.com`, przeglądanego przez Playwright MCP, i podaje źródła.
 - CI: `.github/workflows/ci.yaml` uruchamia `check.py` przy PR-ach i pushach do `main`.
 - Wersja dla Copilota jest w `.github/` (instrukcje, hooki, agent, skill). Przy zmianie zasad aktualizuj ją razem z tym plikiem
   i z `.claude/agents/api-reviewer.md`.
