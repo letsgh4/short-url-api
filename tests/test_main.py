@@ -139,3 +139,61 @@ def test_delete_unknown_code_returns_404(client):
     r = client.delete("/links/nope")
     assert r.status_code == 404
     assert r.json() == {"detail": "Nie ma takiego kodu"}
+
+
+def test_update_link_changes_url(client):
+    code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
+
+    r = client.put(f"/links/{code}", json={"url": "https://example.com/nowy"})
+
+    assert r.status_code == 200
+    assert r.json() == {"code": code, "short_url": f"/r/{code}", "url": "https://example.com/nowy"}
+
+
+def test_update_persists_in_sqlite_without_resetting_clicks(client, db_path):
+    code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
+    client.get(f"/r/{code}", follow_redirects=False)
+    client.get(f"/r/{code}", follow_redirects=False)
+
+    client.put(f"/links/{code}", json={"url": "https://example.com/nowy"})
+
+    with closing(sqlite3.connect(db_path)) as conn:
+        row = conn.execute("SELECT url, clicks FROM links WHERE code = ?", (code,)).fetchone()
+    assert row == ("https://example.com/nowy", 2)
+
+
+def test_update_unknown_code_returns_404(client):
+    r = client.put("/links/nope", json={"url": "https://example.com"})
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Nie ma takiego kodu"}
+
+
+def test_update_invalid_url_returns_422(client):
+    code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
+    assert client.put(f"/links/{code}", json={"url": "to nie jest url"}).status_code == 422
+
+
+def test_update_missing_url_returns_422(client):
+    code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
+    assert client.put(f"/links/{code}", json={}).status_code == 422
+
+
+def test_update_ignores_extra_fields(client, db_path):
+    code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
+    client.get(f"/r/{code}", follow_redirects=False)
+
+    client.put(f"/links/{code}", json={"url": "https://example.com/nowy", "clicks": 999})
+
+    with closing(sqlite3.connect(db_path)) as conn:
+        row = conn.execute("SELECT clicks FROM links WHERE code = ?", (code,)).fetchone()
+    assert row == (1,)
+
+
+def test_redirect_uses_updated_url(client):
+    code = client.post("/links", json={"url": "https://example.com/stary"}).json()["code"]
+    client.put(f"/links/{code}", json={"url": "https://example.com/nowy"})
+
+    r = client.get(f"/r/{code}", follow_redirects=False)
+
+    assert r.status_code == 307
+    assert r.headers["location"] == "https://example.com/nowy"

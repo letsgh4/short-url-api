@@ -67,6 +67,14 @@ export async function deleteLink(code: string): Promise<void> {
   await send(`/links/${encodeURIComponent(code)}`, { method: "DELETE" });
 }
 
+export function updateLink(code: string, url: string): Promise<LinkOut> {
+  return request<LinkOut>(`/links/${encodeURIComponent(code)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+}
+
 // API zwraca ścieżkę względną (/r/{code}), a użytkownik chce skopiować pełny adres.
 export function absoluteShortUrl(shortUrl: string, origin: string): string {
   return new URL(shortUrl, origin).toString();

@@ -47,3 +47,7 @@ export function addToHistory(items: StoredLink[], item: StoredLink): StoredLink[
 export function removeFromHistory(items: StoredLink[], code: string): StoredLink[] {
   return items.filter((i) => i.code !== code);
 }
+
+export function updateUrlInHistory(items: StoredLink[], code: string, url: string): StoredLink[] {
+  return items.map((i) => (i.code === code ? { ...i, url } : i));
+}

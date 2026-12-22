@@ -1,11 +1,12 @@
 import "./style.css";
-import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats } from "./api";
+import { ApiError, absoluteShortUrl, createLink, deleteLink, getStats, updateLink } from "./api";
 import {
   type StoredLink,
   addToHistory,
   loadHistory,
   removeFromHistory,
   saveHistory,
+  updateUrlInHistory,
 } from "./storage";
 
 function $<T extends HTMLElement>(id: string): T {
@@ -26,6 +27,12 @@ const statsForm = $<HTMLFormElement>("stats-form");
 const codeInput = $<HTMLInputElement>("code-input");
 const statsError = $("stats-error");
 const statsResult = $("stats-result");
+const updateForm = $<HTMLFormElement>("update-form");
+const updateCodeInput = $<HTMLInputElement>("update-code-input");
+const updateUrlInput = $<HTMLInputElement>("update-url-input");
+const updateButton = $<HTMLButtonElement>("update-button");
+const updateError = $("update-error");
+const updateResult = $("update-result");
 const deleteForm = $<HTMLFormElement>("delete-form");
 const deleteInput = $<HTMLInputElement>("delete-input");
 const deleteButton = $<HTMLButtonElement>("delete-button");
@@ -173,6 +180,35 @@ statsForm.addEventListener("submit", async (event) => {
     statsResult.hidden = false;
   } catch (err) {
     showError(statsError, messageOf(err));
+  }
+});
+
+updateForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clear(updateError);
+  clear(updateResult);
+
+  const code = updateCodeInput.value.trim().toLowerCase();
+  const url = updateUrlInput.value.trim();
+  if (!code || !url) {
+    showError(updateError, "Wpisz kod linku i nowy adres.");
+    return;
+  }
+
+  updateButton.disabled = true;
+  try {
+    const link = await updateLink(code, url);
+    history = updateUrlInHistory(history, code, link.url);
+    persist();
+    clear(statsResult);
+
+    updateResult.textContent = `Zaktualizowano link ${link.code} → ${link.url}.`;
+    updateResult.hidden = false;
+    updateUrlInput.value = "";
+  } catch (err) {
+    showError(updateError, messageOf(err));
+  } finally {
+    updateButton.disabled = false;
   }
 });
 
